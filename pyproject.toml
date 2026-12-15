@@ -1,0 +1,33 @@
+[build-system]
+requires = []                      # the in-tree backend is stdlib only: building needs no downloads
+build-backend = "backend"
+backend-path = ["_build"]
+
+[project]
+name = "darkroom"
+version = "0.1.0"
+description = "A local-first harness for agentic and compute workflows: runs, leases, retries, approvals, budgets and tool grants across your machines."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "The Darkroom authors" }]
+keywords = ["workflow", "agents", "scheduler", "orchestration", "llm", "approvals"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: System :: Distributed Computing",
+]
+dependencies = []
+
+[project.optional-dependencies]
+anthropic = ["anthropic"]          # only for agent.model = "anthropic:..."
+
+[project.scripts]
+darkroom = "darkroom.cli:main"
+
+# [project.urls] is filled in at publication time, e.g.
+# Homepage = "https://github.com/OWNER/darkroom"

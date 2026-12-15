@@ -1,0 +1,37 @@
+[workflow]
+name = "agent-claude"
+description = "The agent-review step with Claude instead of a script. Needs the anthropic package and ANTHROPIC_API_KEY on the worker; spends API credit."
+
+[workflow.budget]
+usd = 0.50                    # the run stops when estimated spend reaches this
+tokens = 200000
+
+[[step]]
+name = "collect"
+outputs = ["data.csv"]
+run = '''
+printf 'region,month,units\nnorth,jan,120\nnorth,feb,135\nsouth,jan,90\nsouth,feb,60\n' > data.csv
+'''
+
+[[step]]
+name = "analyze"
+kind = "agent"
+needs = ["collect"]
+inputs = [{ from = "collect", path = "data.csv", to = "." }]
+secrets = ["ANTHROPIC_API_KEY"]               # read from the worker's environment, never stored by the controller
+grants = ["fs.read", "fs.write", "shell:wc", "secret:ANTHROPIC_API_KEY"]   # the secret grant waits for approval
+outputs = ["report.md"]
+budget = { steps = 12, tool_calls = 20, usd = 0.40, wall_minutes = 15 }
+
+[step.agent]
+model = "anthropic:claude-opus-5-5"
+effort = "medium"
+prompt = "Summarize data.csv in report.md: units per region and the month-over-month change. Keep it short."
+tools = ["list_dir", "read_file", "run_command", "write_file"]
+approve_tools = ["run_command"]
+
+[[step]]
+name = "publish-gate"
+kind = "approval"
+needs = ["analyze"]
+prompt = "Publish Claude's report.md?"

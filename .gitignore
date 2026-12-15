@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+# Darkroom state never belongs in the repository
+darkroom.db*
+admin.token
+node.json
+secrets.env
+*.token
+.env
+.env.*
+# private notes kept beside the repo (see scripts/publish_check.py)
+PRIVATE/
+.DS_Store

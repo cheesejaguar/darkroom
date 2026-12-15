@@ -1,0 +1,24 @@
+[workflow]
+name = "hello"
+description = "Two shell steps: the second reads the first one's output. A first run to see the whole loop."
+
+[vars]
+who = "world"
+
+[[step]]
+name = "greet"
+run = '''
+echo "hello, {{who}}" > greeting.txt
+echo "wrote greeting.txt on $(uname -s)"
+'''
+outputs = ["greeting.txt"]
+
+[[step]]
+name = "shout"
+needs = ["greet"]
+inputs = [{ from = "greet", path = "greeting.txt", to = "in" }]
+run = '''
+tr '[:lower:]' '[:upper:]' < in/greeting.txt > shout.txt
+cat shout.txt
+'''
+outputs = ["shout.txt"]

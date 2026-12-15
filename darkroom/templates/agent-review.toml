@@ -1,0 +1,57 @@
+[workflow]
+name = "agent-review"
+description = "An agent reads a data file with granted tools, a person approves its one shell command, then a gate approves publishing."
+
+[workflow.budget]
+tokens = 20000                # across the whole run
+tool_calls = 30
+
+# Make some data to look at (no network, nothing from this machine).
+[[step]]
+name = "collect"
+outputs = ["data.csv"]
+run = '''
+printf 'region,month,units\nnorth,jan,120\nnorth,feb,135\nsouth,jan,90\nsouth,feb,60\n' > data.csv
+echo "wrote data.csv"
+'''
+
+# The agent. Its tools are limited by `grants`: it may read and write files in its own folder and
+# run only `wc`. `approve_tools` makes every run_command wait for a person. The scripted model
+# plays fixed turns so this runs offline; see agent-claude.toml for the same step with Claude.
+[[step]]
+name = "analyze"
+kind = "agent"
+needs = ["collect"]
+inputs = [{ from = "collect", path = "data.csv", to = "." }]
+grants = ["fs.read", "fs.write", "shell:wc"]
+outputs = ["report.md"]
+budget = { steps = 10, tool_calls = 10, tokens = 5000, wall_minutes = 30 }
+
+[step.agent]
+model = "scripted"
+prompt = "Summarize data.csv in report.md: units per region and the month-over-month change."
+tools = ["list_dir", "read_file", "run_command", "write_file"]
+approve_tools = ["run_command"]
+script = [
+  { tool = "list_dir", input = { path = "." } },
+  { tool = "read_file", input = { path = "data.csv" } },
+  { tool = "run_command", input = { argv = ["wc", "-l", "data.csv"] } },
+  { tool = "run_command", input = { argv = ["curl", "https://example.com"] } },
+  { tool = "write_file", input = { path = "report.md", content = "# Units by region\n\n| region | jan | feb | change |\n|---|---|---|---|\n| north | 120 | 135 | +12.5% |\n| south | 90 | 60 | -33.3% |\n\nSouth fell by a third in February; north grew.\n" } },
+  { tool = "finish", input = { summary = "Wrote report.md: north +12.5%, south -33.3% month over month." } },
+]
+
+[[step]]
+name = "publish-gate"
+kind = "approval"
+needs = ["analyze"]
+prompt = "Publish the agent's report.md? Read it in the run's outputs first."
+
+[[step]]
+name = "publish"
+needs = ["publish-gate", "analyze"]
+inputs = [{ from = "analyze", path = "report.md", to = "draft" }]
+outputs = ["published/report.md"]
+run = '''
+mkdir -p published && cp draft/report.md published/report.md && echo "published report.md"
+'''

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--TOKEN-->
+<title>Darkroom</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="safelight" aria-hidden="true"></span>Darkroom</a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="overview">Overview</a>
+    <a href="#/runs" data-nav="runs">Runs</a>
+    <a href="#/approvals" data-nav="approvals">Approvals <span id="ap-badge" class="badge" hidden></span></a>
+    <a href="#/nodes" data-nav="nodes">Nodes</a>
+    <a href="#/new" data-nav="new" class="cta">New run</a>
+  </nav>
+  <span id="conn" class="conn" role="status" aria-live="polite"></span>
+</header>
+<main id="main" tabindex="-1"></main>
+<dialog id="login">
+  <form method="dialog" id="login-form">
+    <h2>Admin token</h2>
+    <p>This dashboard is open from another machine. Paste the controller's admin token
+       (<code>admin.token</code> in its state folder). It is kept for this tab only.</p>
+    <input id="login-token" type="password" autocomplete="off" aria-label="Admin token" required>
+    <button value="ok">Use token</button>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

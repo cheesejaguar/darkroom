@@ -1,0 +1,102 @@
+[workflow]
+name = "ml-sweep"
+description = "A Darkroom-style experiment: train arms on one class of machine, evaluate, then a person approves the promotion."
+
+[workflow.budget]
+attempts = 12                 # retries included
+wall_minutes = 30
+
+[vars]
+steps = 200
+
+# Train one arm per learning rate. `affinity` keeps every arm on the same class of machine, so the
+# comparison is fair; `on` lists where it may run (a CUDA box first, otherwise anywhere).
+[[step]]
+name = "train-{{lr}}"
+kind = "ml.train"
+matrix = { lr = ["0.05", "0.2", "0.8"] }
+affinity = "arms"
+retries = 1
+outputs = ["model.json"]
+budget = { wall_minutes = 5, output_mb = 5 }
+params = { data = ["data/synthetic/train"] }
+on = [
+  { match = { accel = "cuda" }, resources = { gpu = 1 } },
+  { match = {} },
+]
+run = '''
+"$DARKROOM_PYTHON" -I - {{lr}} {{steps}} <<'PY'
+import json, math, os, random, sys
+sys.path.insert(0, os.environ["DARKROOM_LIB"])
+from darkroom import track
+lr, steps = float(sys.argv[1]), int(sys.argv[2])
+rng = random.Random(7)
+def point():
+    y = rng.random() < 0.5
+    return (rng.gauss(1.0 if y else -1.0, 1.0), rng.gauss(0.5 if y else -0.5, 1.0), 1.0 if y else 0.0)
+data = [point() for _ in range(400)]
+w = [0.0, 0.0, 0.0]
+for step in range(1, steps + 1):
+    g = [0.0, 0.0, 0.0]; loss = 0.0
+    for x1, x2, y in data:
+        p = 1 / (1 + math.exp(-(w[0] * x1 + w[1] * x2 + w[2])))
+        loss -= y * math.log(p + 1e-9) + (1 - y) * math.log(1 - p + 1e-9)
+        for i, xi in enumerate((x1, x2, 1.0)):
+            g[i] += (p - y) * xi
+    w = [wi - lr * gi / len(data) for wi, gi in zip(w, g)]
+    if step % 10 == 0:
+        track.log(step=step, loss=loss / len(data))
+        track.progress(step, steps, "steps")
+json.dump({"lr": lr, "weights": w}, open("model.json", "w"))
+track.summary(final_loss=loss / len(data))
+print(f"lr={lr} final loss {loss / len(data):.4f}")
+PY
+'''
+
+[[step]]
+name = "eval"
+kind = "ml.eval"
+needs = ["train"]
+inputs = ["train:model.json"]
+outputs = ["leaderboard.json"]
+params = { data = ["data/synthetic/heldout"] }
+run = '''
+"$DARKROOM_PYTHON" -I - <<'PY'
+import glob, json, math, os, random, sys
+sys.path.insert(0, os.environ["DARKROOM_LIB"])
+from darkroom import track
+rng = random.Random(11)
+def point():
+    y = rng.random() < 0.5
+    return (rng.gauss(1.0 if y else -1.0, 1.0), rng.gauss(0.5 if y else -0.5, 1.0), y)
+test = [point() for _ in range(1000)]
+rows = []
+for path in sorted(glob.glob("inputs/*/model.json")):
+    m = json.load(open(path)); w = m["weights"]
+    acc = sum((w[0] * a + w[1] * b + w[2] > 0) == y for a, b, y in test) / len(test)
+    rows.append({"arm": path.split("/")[1], "lr": m["lr"], "accuracy": acc})
+rows.sort(key=lambda r: -r["accuracy"])
+json.dump(rows, open("leaderboard.json", "w"), indent=1)
+best = rows[0]
+track.emit({"_type": "model", "name": "sweep-best", "path": f"inputs/{best['arm']}/model.json",
+            "metrics": {"accuracy": best["accuracy"], "lr": best["lr"]}})
+track.summary(best_arm=best["arm"], best_accuracy=best["accuracy"])
+for r in rows:
+    print(f"{r['arm']:>12}  lr={r['lr']:<5}  accuracy={r['accuracy']:.3f}")
+PY
+'''
+
+[[step]]
+name = "promote-gate"
+kind = "approval"
+needs = ["eval"]
+prompt = "Promote the best arm of this sweep? Check leaderboard.json first."
+
+[[step]]
+name = "promote"
+needs = ["promote-gate", "eval"]
+inputs = [{ from = "eval", path = "leaderboard.json", to = "in" }]
+outputs = ["promoted.json"]
+run = '''
+"$DARKROOM_PYTHON" -I -c 'import json; rows = json.load(open("in/leaderboard.json")); json.dump(rows[0], open("promoted.json", "w")); print("promoted", rows[0]["arm"])'
+'''
