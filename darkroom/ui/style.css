@@ -24,13 +24,13 @@ h3 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600;
 .top { display: flex; align-items: center; gap: 24px; padding: 10px 22px; border-bottom: 1px solid var(--line);
        background: var(--panel); position: sticky; top: 0; z-index: 5; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; text-decoration: none; letter-spacing: .02em; }
-.safelight { width: 11px; height: 11px; border-radius: 50%; background: var(--safelight); box-shadow: 0 0 10px var(--safelight); }
+.safelight { width: 11px; height: 11px; border-radius: 50%; background: var(--safelight); }
 nav { display: flex; gap: 4px; flex-wrap: wrap; }
 nav a { text-decoration: none; padding: 6px 10px; border-radius: 6px; color: var(--muted); }
 nav a:hover { color: var(--text); background: var(--panel-2); }
 nav a[aria-current="page"] { color: var(--text); background: var(--panel-2); }
 nav a.cta { color: var(--text); border: 1px solid var(--safelight); }
-.badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--safelight);
+.badge { display: inline-block; min-width: 20px; padding: 1px 7px; border-radius: 9px; background: var(--safelight);
          color: #fff; font-size: 11px; text-align: center; font-weight: 700; }
 .conn { margin-left: auto; color: var(--muted); font-size: 12px; }
 .conn.down { color: var(--bad); }
@@ -49,7 +49,7 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 tr.click { cursor: pointer; }
 tr.click:hover td, tr.sel td { background: var(--panel-2); }
 
-.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 10px; font-size: 12px;
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 10px; font-size: 12px;
         border: 1px solid var(--line); white-space: nowrap; }
 .pill::before { content: attr(data-mark); }
 .s-succeeded { color: var(--ok); } .s-failed, .s-denied, .s-lost { color: var(--bad); }
@@ -99,5 +99,4 @@ svg.spark path { fill: none; stroke: var(--safelight); stroke-width: 1.6; }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; max-width: 420px; }
 dialog::backdrop { background: #000a; }
 @media (max-width: 720px) { .top { flex-wrap: wrap; gap: 8px; } main { padding: 14px; } .hide-sm { display: none; } }
-@media (prefers-reduced-motion: no-preference) { .safelight { transition: opacity .3s; } }
-.tpl[aria-pressed="true"] { border-color: var(--safelight); box-shadow: inset 0 0 0 1px var(--safelight); }
+.tpl[aria-pressed="true"] { border-color: var(--safelight); background: var(--safelight-soft); }
