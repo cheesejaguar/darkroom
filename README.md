@@ -17,7 +17,7 @@ gates, stored outputs and a full event trace, all inspectable from a CLI and a d
 ## Quickstart
 
 ```bash
-git clone <this repository> darkroom && cd darkroom
+git clone https://github.com/cheesejaguar/darkroom.git && cd darkroom
 python3 -m darkroom quickstart        # or: pip install . && darkroom quickstart
 ```
 

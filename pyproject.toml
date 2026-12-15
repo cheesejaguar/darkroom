@@ -29,5 +29,6 @@ anthropic = ["anthropic"]          # only for agent.model = "anthropic:..."
 [project.scripts]
 darkroom = "darkroom.cli:main"
 
-# [project.urls] is filled in at publication time, e.g.
-# Homepage = "https://github.com/OWNER/darkroom"
+[project.urls]
+Homepage = "https://github.com/cheesejaguar/darkroom"
+Issues = "https://github.com/cheesejaguar/darkroom/issues"
